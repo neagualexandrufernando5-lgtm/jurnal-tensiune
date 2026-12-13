@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jurnal tensiune și glicemie</title>
+<meta name="description" content="Jurnal pentru tensiunea arterială și glicemie, după protocolul de automăsurare acasă.">
+<meta name="theme-color" content="#ff4f00">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#0b0b0c,#eceef0);--mut:light-dark(#4a4e55,#a9aeb5);--line:light-dark(#d3d5d9,#2e3136);--acc:#ff4f00;--sys:light-dark(#c81e3a,#ff6b7f);--dia:light-dark(#2b59c3,#7aa2ff);--pul:light-dark(#7a7f87,#a3a8af);--gl:light-dark(#0b7a75,#3fd1c8);--pp:light-dark(#7b3fb3,#c39bf0);--ok:light-dark(#0b7a3a,#58d68d);--warnbg:light-dark(#fff1ea,#2e1a12)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+main{max-width:1240px;margin:0 auto;padding:16px 16px 80px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:500;margin:8px 0 6px;letter-spacing:-.02em}
+h2{font-size:24px;font-weight:500;margin:0 0 4px;line-height:1.15}
+h3{font-size:17px;font-weight:600;margin:16px 0 6px}
+p{margin:0 0 8px}
+small,.mut{color:var(--mut);font-size:14px}
+#status{font-size:15px;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+#status.warn{border-color:var(--acc);background:var(--warnbg)}
+#status span{flex:1 1 220px}
+#status button[hidden],#installBtn[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button,.seg button,.chips button{min-height:44px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;font:inherit;cursor:pointer}
+.tabs button{flex:1;min-height:58px;font-size:20px;font-weight:500}
+.tabs button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1 0 auto;min-height:50px;padding:0 12px;font-size:16px}
+.seg.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:46px;padding:0 14px;font-size:15px;border-radius:23px}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+label,.lab{display:block;font-size:16px;color:var(--mut);margin-bottom:6px}
+label b{color:var(--ink);font-size:18px;font-weight:600}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input.big{font-size:34px;font-weight:500;text-align:center;min-height:72px;font-variant-numeric:tabular-nums;border-width:2px}
+textarea{min-height:110px;font-size:14px;font-family:ui-monospace,monospace}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;margin-bottom:10px;align-items:end}
+.row.w{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.mlab{font-size:16px;font-weight:600;margin:4px 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;font-weight:600;padding:0 18px;cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.btn.wide{width:100%;font-size:21px;min-height:64px;border-radius:14px}
+details.more{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:14px}
+details.more[open]{padding-bottom:12px}
+details.more summary{font-size:17px}
+details.more summary small{font-weight:400;margin-left:6px}
+.blk{margin-bottom:12px}
+.msg{min-height:24px;font-size:17px;margin-top:10px;font-weight:500}
+.msg.err{color:var(--sys)}.msg.ok{color:var(--ok)}
+.alert{background:var(--warnbg);border:1px solid var(--acc);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.alert[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.kpi b{display:block;font-size:26px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi>span{font-size:13px;color:var(--mut)}
+.kpi i{font-style:normal;font-size:13px}
+.up{color:var(--sys)}.down{color:var(--ok)}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.ctrl>div{flex:1 1 220px}
+.chart{width:100%;position:relative;cursor:crosshair}
+.chart svg{display:block;width:100%}
+.chart text{font:12px system-ui,sans-serif;fill:var(--mut)}
+.read{min-height:22px;font-size:14px;margin-top:4px;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:4px}
+.legend span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+.empty{padding:40px 0;text-align:center;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px}
+td button{min-height:36px;min-width:44px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;font:inherit;font-size:13px;cursor:pointer;margin:0 4px 4px 0}
+details summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+ol.how{margin:6px 0 4px;padding-left:20px;font-size:14px}
+ol.how li{margin-bottom:3px}
+.rep{font-size:15px}
+.rep table{margin-bottom:10px}
+.verdict{font-weight:600}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
+#toast button{background:transparent;border:1px solid var(--bg);color:var(--bg);border-radius:8px;min-height:36px;padding:0 12px;font:inherit;cursor:pointer}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="config.js"></script>
+</head>
+<body>
+<main>
+<h1>Jurnal tensiune și glicemie</h1>
+<div id="status"><span id="statusT">Se încarcă…</span><button class="btn sm" id="syncBtn" hidden></button><button class="btn sec sm" id="installBtn" hidden>Instalează aplicația</button></div>
+
+<div class="grid">
+<div>
+<section id="add">
+<div class="tabs" role="group" aria-label="Tip măsurătoare">
+<button id="tBp" aria-pressed="true">Tensiune</button>
+<button id="tGl" aria-pressed="false">Glicemie</button>
+</div>
+
+<form id="fBp" novalidate>
+<details class="blk"><summary>Cum măsori corect (protocolul ESH)</summary>
+<ol class="how">
+<li>Cu 30 de minute înainte: fără cafea, masă, efort, duș sau fumat.</li>
+<li>Pe scaun, cu spatele sprijinit, picioarele pe podea, brațul gol pe masă, manșeta la nivelul inimii. Nu vorbi și nu te mișca.</li>
+<li>Stai liniștit 5 minute, apoi măsori. Pauză 1 minut, a doua măsurare.</li>
+<li>Dimineața (înainte de micul dejun și de medicamente) și seara (înainte de cină).</li>
+<li>Pentru medic: 7 zile la rând (minimum 3) înainte de consultație.</li>
+<li>Brațul: verifici o dată ambele brațe (vezi „Verificare brațe” în raport), apoi măsori mereu pe brațul cu valoarea mai mare. Nu alterna brațele de la o zi la alta.</li>
+</ol>
+<div class="ctrl"><button type="button" class="btn sec sm" data-timer="300">Cronometru 5 min odihnă</button><button type="button" class="btn sec sm" data-timer="60">Pauză 1 min</button><span id="timer" class="mut" aria-live="polite"></span></div>
+</details>
+<div class="mlab"><span>Măsurarea 1</span></div>
+<div class="row">
+<div><label for="sys"><b>Mare</b> sistolică</label><input class="big" id="sys" inputmode="numeric" autocomplete="off"></div>
+<div><label for="dia"><b>Mică</b> diastolică</label><input class="big" id="dia" inputmode="numeric" autocomplete="off"></div>
+<div><label for="pul"><b>Puls</b></label><input class="big" id="pul" inputmode="numeric" autocomplete="off"></div>
+</div>
+<div id="m2">
+<div class="mlab"><span>Măsurarea 2, după 1 minut <small>(recomandat)</small></span></div>
+<div class="row">
+<div><label for="sys2"><b>Mare</b> sistolică</label><input class="big" id="sys2" inputmode="numeric" autocomplete="off"></div>
+<div><label for="dia2"><b>Mică</b> diastolică</label><input class="big" id="dia2" inputmode="numeric" autocomplete="off"></div>
+<div><label for="pul2"><b>Puls</b></label><input class="big" id="pul2" inputmode="numeric" autocomplete="off"></div>
+</div>
+</div>
+<div class="row w">
+<div><label for="bpWhen">Data și ora</label><input id="bpWhen" type="datetime-local"></div>
+<div><span class="lab">Momentul zilei</span><div class="seg" id="perSeg"><button type="button" data-v="dim">Dimineața</button><button type="button" data-v="sea">Seara</button><button type="button" data-v="alt">Altă oră</button></div></div>
+</div>
+<details class="more" id="bpMore"><summary>Mai multe detalii (opțional)<small id="bpSum"></small></summary>
+<div class="row w">
+<div><span class="lab">Braț</span><div class="seg" id="armSeg"><button type="button" data-v="st">Stâng</button><button type="button" data-v="dr">Drept</button></div></div>
+<div><span class="lab">Medicamente pentru tensiune</span><div class="seg" id="medSeg"><button type="button" data-v="nu">Încă nu</button><button type="button" data-v="da">Luate deja</button><button type="button" data-v="na">Nu iau</button></div></div>
+</div>
+<div class="blk"><span class="lab">Ce s-a întâmplat înainte</span><div class="chips" id="bpTags"></div></div>
+<div><label for="bpNote">Notă</label><input id="bpNote" autocomplete="off" placeholder="ex. dormit prost"></div>
+</details>
+<button class="btn wide" type="submit" id="bpSave">Salvează tensiunea</button>
+<div class="msg" id="bpMsg" role="status"></div>
+<div class="alert" id="bpAlert" hidden></div>
+</form>
+
+<form id="fGl" novalidate hidden>
+<div class="row">
+<div><label for="glv"><b>Glicemie</b></label><input class="big" id="glv" inputmode="decimal" autocomplete="off"></div>
+<div><label for="glu">Unitate</label><select id="glu"><option value="mg">mg/dL</option><option value="mmol">mmol/L</option></select></div>
+</div>
+<div class="blk"><span class="lab">Momentul</span>
+<div class="seg list" id="ctxSeg" role="group" aria-label="Momentul măsurătorii"></div>
+<p class="note" id="ctxHint"></p></div>
+<div class="blk" id="mealBox"><span class="lab">Masa</span><div class="seg" id="mealSeg"><button type="button" data-v="md">Mic dejun</button><button type="button" data-v="pr">Prânz</button><button type="button" data-v="ci">Cină</button><button type="button" data-v="gu">Gustare</button></div></div>
+<div class="blk"><label for="glWhen">Data și ora</label><input id="glWhen" type="datetime-local"></div>
+<details class="more"><summary>Mai multe detalii (opțional)</summary>
+<div class="blk"><span class="lab">Context</span><div class="chips" id="glTags"></div></div>
+<div><label for="glNote">Notă</label><input id="glNote" autocomplete="off" placeholder="ex. paste la prânz"></div>
+</details>
+<button class="btn wide" type="submit" id="glSave">Salvează glicemia</button>
+<div class="msg" id="glMsg" role="status"></div>
+<div class="alert" id="glAlert" hidden></div>
+</form>
+<p class="note">Data și ora se pun automat cu momentul de acum. Schimbă-le doar dacă introduci o valoare mai veche din memoria aparatului.</p>
+</section>
+
+<section>
+<h2>Perioada afișată</h2>
+<div class="ctrl">
+<div><span class="lab">Interval</span><div class="seg" id="rangeSeg">
+<button data-v="7">7 zile</button><button data-v="30">30 zile</button><button data-v="90">90 zile</button><button data-v="365">1 an</button><button data-v="0">Tot</button>
+</div></div>
+<div><span class="lab">Grupare</span><div class="seg" id="grpSeg">
+<button data-v="raw">Fiecare</button><button data-v="d">Pe zi</button><button data-v="w">Pe săptămână</button><button data-v="m">Pe lună</button>
+</div></div>
+</div>
+<p class="note">„Pe zi / săptămână / lună” arată media fiecărei perioade. Atinge graficul ca să vezi valoarea exactă a unui punct.</p>
+</section>
+
+<section>
+<details>
+<summary>Țintele mele</summary>
+<p class="mut">Liniile din grafice și semnalările folosesc valorile de aici. Valorile implicite sunt cele ADA 2026 pentru persoanele cu diabet: tensiune sub 130/80 sub tratament, glicemie 80–130 înainte de masă și sub 180 după masă. Dacă medicul ți-a dat alte ținte, scrie-le aici.</p>
+<div class="row">
+<div><label for="tSys">Tensiune: sistolică sub</label><input id="tSys" inputmode="numeric"></div>
+<div><label for="tDia">diastolică sub</label><input id="tDia" inputmode="numeric"></div>
+</div>
+<div class="row">
+<div><label for="tPreLo">Glicemie pe nemâncate / înainte de masă: de la</label><input id="tPreLo" inputmode="numeric"></div>
+<div><label for="tPreHi">până la</label><input id="tPreHi" inputmode="numeric"></div>
+<div><label for="tPost">După masă (1–2 h): sub</label><input id="tPost" inputmode="numeric"></div>
+</div>
+<div class="ctrl"><button class="btn sec sm" id="tSave">Salvează țintele</button><button class="btn sec sm" id="tReset">Revino la valorile din ghiduri</button></div>
+<div class="msg" id="tMsg" role="status"></div>
+</details>
+</section>
+</div>
+
+<div>
+<section id="bpSec">
+<h2>Tensiune arterială</h2>
+<div class="kpis" id="bpK"></div>
+<div class="ctrl"><div><div class="seg" id="bpfSeg"><button data-v="all">Toate</button><button data-v="dim">Dimineața</button><button data-v="sea">Seara</button></div></div></div>
+<div class="chart" id="bpC"></div>
+<div class="read" id="bpR"></div>
+<div class="legend" id="bpL"></div>
+<div id="bpT"></div>
+</section>
+<section id="glSec">
+<h2>Glicemie <small>(mg/dL)</small></h2>
+<div class="ctrl"><div><div class="seg" id="glfSeg">
+<button data-v="all">Toate</button><button data-v="pre">Pe nemâncate și înainte de masă</button><button data-v="post">După masă</button><button data-v="oth">La culcare și noaptea</button>
+</div></div></div>
+<div class="kpis" id="glK"></div>
+<div class="chart" id="glC"></div>
+<div class="read" id="glR"></div>
+<div class="legend" id="glL"></div>
+<div id="glT"></div>
+<p class="note" id="glWarn"></p>
+</section>
+</div>
+</div>
+
+<section>
+<h2>Raport pentru medic</h2>
+<p class="mut">Rezumatul ultimelor zile, gata de copiat într-un mesaj sau de citit la consultație.</p>
+<div class="ctrl"><div><div class="seg" id="repSeg"><button data-v="7">Ultimele 7 zile</button><button data-v="14">14 zile</button><button data-v="30">30 zile</button></div></div></div>
+<div class="rep" id="rep"></div>
+<div class="ctrl"><button class="btn sec" id="repCopy">Copiază raportul</button><button class="btn sec" id="repShare" hidden>Trimite raportul</button></div>
+<div class="msg" id="repMsg" role="status"></div>
+</section>
+
+<section>
+<h2>Istoric</h2>
+<div class="ctrl"><div><div class="seg" id="hSeg">
+<button data-v="all">Toate</button><button data-v="bp">Tensiune</button><button data-v="gl">Glicemie</button>
+</div></div></div>
+<div id="hist"></div>
+</section>
+
+<section id="backup">
+<h2>Google Drive și copii de siguranță</h2>
+<div id="drvBox">
+<p class="mut" id="drvInfo"></p>
+<div class="ctrl"><button class="btn" id="drvOn">Conectează Google Drive</button><button class="btn sec" id="drvNow" hidden>Sincronizează acum</button><button class="btn sec" id="drvOff" hidden>Deconectează Google Drive</button></div>
+<div class="msg" id="drvMsg" role="status"></div>
+</div>
+<h3>Copie de siguranță într-un fișier</h3>
+<p class="mut">Un fișier cu toate valorile și țintele. Îl poți păstra, trimite pe email sau WhatsApp și îl poți încărca înapoi pe alt telefon.</p>
+<div class="ctrl"><button class="btn sec" id="bkShare" hidden>Trimite copia</button><button class="btn sec" id="bkDl">Descarcă copia</button></div>
+<div class="row w"><div><label for="bkFile">Încarcă o copie de siguranță (se adaugă la ce există, nu șterge nimic)</label><input id="bkFile" type="file" accept=".json,application/json"></div></div>
+<div class="msg" id="bkMsg" role="status"></div>
+</section>
+
+<section>
+<details>
+<summary>Import din fișier CSV (ex. export din aplicația Contour)</summary>
+<p class="mut">Alege fișierul sau lipește textul. Apoi spune ce coloană e data și ce coloană e valoarea. Valorile care există deja (aceeași dată, oră și valoare) nu se dublează.</p>
+<div class="row w">
+<div><label for="impType">Tip date</label><select id="impType"><option value="gl">Glicemie</option><option value="bp">Tensiune</option></select></div>
+<div><label for="impFile">Fișier</label><input id="impFile" type="file" accept=".csv,.txt,text/csv,text/plain"></div>
+</div>
+<label for="impText">sau lipește conținutul</label>
+<textarea id="impText" placeholder="Data;Ora;Glicemie&#10;12.12.2026;08:10;104"></textarea>
+<div style="margin-top:10px"><button class="btn sec" id="impParse">Citește</button></div>
+<div id="impMap"></div>
+<div class="msg" id="impMsg" role="status"></div>
+</details>
+</section>
+
+<section>
+<details>
+<summary>Export pentru medic sau Excel (CSV)</summary>
+<p class="mut">Toate valorile, separate cu punct și virgulă, se deschid direct în Excel.</p>
+<div class="ctrl">
+<button class="btn sec" id="expDl">Descarcă CSV</button>
+<button class="btn sec" id="expCopy">Copiază CSV</button>
+</div>
+<div class="msg" id="expMsg" role="status"></div>
+</details>
+</section>
+
+<p class="note">Unde stau datele: pe acest telefon și, dacă îl conectezi, într-un dosar ascuns din Google Drive-ul tău, pe care îl vede doar această aplicație. Aplicația nu trimite datele nicăieri altundeva și nu are server propriu.</p>
+<p class="note">Surse: protocolul de măsurare acasă vine din poziția ESH 2021 despre automăsurarea tensiunii și din ghidul ESH 2023. Ținta de tensiune sub 130/80 la persoanele cu diabet și hipertensiune tratată este din ADA Standards of Care 2026 (secțiunea 10); pragul de 135/85 pentru media de acasă (ESH) servește la diagnostic, nu ca țintă de tratament. Pragul de ≥180/110 este gradul 3 de hipertensiune din ghidurile ESH/ESC. Glicemie (ADA, Standards of Care): înainte de masă 80–130 mg/dL și sub 180 la 1–2 ore de la începutul mesei, la adulții cu diabet; sub 70 înseamnă hipoglicemie de nivel 1, iar sub 54 de nivel 2. Glucometrul are o marjă de eroare admisă (standardul ISO 15197), deci o singură valoare nu e un diagnostic. Aplicația nu pune diagnostice: interpretarea și țintele tale sunt treaba medicului.</p>
+</main>
+<div id="toast" role="status"><span id="toastT"></span><button id="toastB">Anulează</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LK='jurnalTG.v1';
+const MG=18.016;
+const GC={aj:'Dimineața, pe nemâncate',inm:'Înainte de masă',p1:'La 1 h după masă',p2:'La 2 h după masă',pp:'După masă',cul:'La culcare',noa:'Noaptea',al:'Altul'};
+const GC_ENTRY=['aj','inm','p1','p2','cul','noa','al'];
+const GGRP={aj:'pre',inm:'pre',p1:'post',p2:'post',pp:'post',cul:'oth',noa:'oth',al:'oth'};
+const MEAL={md:'mic dejun',pr:'prânz',ci:'cină',gu:'gustare'};
+const PER={dim:'Dimineața',sea:'Seara',alt:'Altă oră'};
+const ARM={st:'braț stâng',dr:'braț drept'};
+const MED={nu:'înainte de medicamente',da:'după medicamente',na:'fără tratament'};
+const BPT=['Cafea în ultimele 30 min','Efort','Stres','Durere','Amețeală sau durere de cap','Dormit prost','Fumat în ultimele 30 min'];
+const GLT=['Efort fizic','Boală sau febră','Stres','Simptome de hipoglicemie','Masă bogată în dulciuri sau făinoase','Alcool'];
+const DEF={sys:130,dia:80,preLo:80,preHi:130,post:180};
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+let T={...DEF};
+let R=[],DEL={},editId=null,perTouched=false;
+let st={tab:'bp',ctx:'aj',meal:'md',per:'dim',arm:'st',med:'nu',range:30,grp:'d',glf:'all',bpf:'all',h:'all',rep:7};
+const ls={get:k=>{try{return localStorage.getItem(LK+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(LK+k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(LK+k)}catch(e){}}};
+try{Object.assign(st,JSON.parse(ls.get('.ui')||'{}'))}catch(e){}
+const saveUi=()=>ls.set('.ui',JSON.stringify(st));
+let tagsBp=new Set(),tagsGl=new Set();
+
+const pad=n=>String(n).padStart(2,'0');
+const localInput=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fromInput=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||'');return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():NaN};
+const fmtD=ts=>{const d=new Date(ts);return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const fmtDay=ts=>{const d=new Date(ts);return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`};
+const MON=['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','nov','dec'];
+const n0=v=>v==null?'–':Math.round(v).toLocaleString('ro-RO');
+const uidGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const perOfHour=h=>h>=4&&h<12?'dim':h>=17&&h<24?'sea':'alt';
+const perOf=r=>r.per||perOfHour(new Date(r.ts).getHours());
+const dayKey=ts=>{const d=new Date(ts);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+
+/* ---------- storage (pe telefon) ---------- */
+const FIELDS=['id','upd','t','ts','sys','dia','pul','val','ctx','meal','per','arm','med','ihb','tags','ses','note','src'];
+const clean=r=>{const o={};for(const k of FIELDS){const v=r[k];if(v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length))continue;o[k]=v}return o};
+function sane(r){
+  if(!r||typeof r!=='object'||typeof r.id!=='string'||!/^[\w-]{1,40}$/.test(r.id)||typeof r.ts!=='number'||!isFinite(r.ts))return null;
+  const o=clean(r);
+  for(const k of ['sys','dia','pul','val','upd'])if(own(o,k)&&(typeof o[k]!=='number'||!isFinite(o[k])))return null;
+  if(o.t==='bp'){if(!o.sys||!o.dia)return null}else if(o.t==='gl'){if(!o.val)return null}else return null;
+  for(const k of ['ctx','meal','per','arm','med','ses','src','note'])if(own(o,k))o[k]=String(o[k]).slice(0,200);
+  if(own(o,'tags'))o.tags=Array.isArray(o.tags)?o.tags.slice(0,20).map(x=>String(x).slice(0,80)):undefined;
+  return o;
+}
+function loadLocal(){try{R=(JSON.parse(ls.get('')||'[]')||[]).map(sane).filter(Boolean)}catch(e){R=[]}try{DEL=JSON.parse(ls.get('.del')||'{}')||{}}catch(e){DEL={}}}
+function saveLocal(){localStorage.setItem(LK,JSON.stringify(R));localStorage.setItem(LK+'.del',JSON.stringify(DEL))}
+function dirty(){ls.set('.dirty',String(Date.now()));setStatus();scheduleSync()}
+async function put(r,quiet){
+  r=clean({...r,upd:Date.now()});
+  const old=R.slice(),i=R.findIndex(x=>x.id===r.id);if(i>=0)R[i]=r;else R.push(r);
+  delete DEL[r.id];
+  try{saveLocal()}catch(e){R=old;throw e}
+  if(!quiet)render();dirty();
+}
+function putMany(list){const old=R.slice(),now=Date.now();for(const r of list)R.push(clean({...r,upd:now}));try{saveLocal()}catch(e){R=old;throw e}render();dirty()}
+async function del(id){
+  const old=R.slice();R=R.filter(x=>x.id!==id);DEL[id]=Date.now();
+  try{saveLocal()}catch(e){R=old;delete DEL[id];render();throw e}
+  render();dirty();
+}
+function loadTargets(){try{const t=JSON.parse(ls.get('.t')||'null');if(t)T={...DEF,...t}}catch(e){}}
+async function saveTargets(){T.upd=Date.now();localStorage.setItem(LK+'.t',JSON.stringify(T));dirty()}
+function snapshot(){return {app:'jurnal-tensiune-glicemie',v:1,saved:Date.now(),recs:R,del:DEL,T}}
+function merge(o){
+  if(!o||typeof o!=='object'||!Array.isArray(o.recs))throw new Error('format');
+  const m=new Map(R.map(r=>[r.id,r]));const D={...DEL};let added=0;
+  if(o.del&&typeof o.del==='object')for(const [k,v] of Object.entries(o.del))if(typeof v==='number'&&!(D[k]>=v))D[k]=v;
+  for(const x of o.recs){const r=sane(x);if(!r)continue;const c=m.get(r.id);if(!c){m.set(r.id,r);added++}else if((r.upd||0)>(c.upd||0))m.set(r.id,r)}
+  for(const [id,t] of Object.entries(D)){const r=m.get(id);if(r&&(r.upd||0)<=t){m.delete(id);if(added)added--}}
+  if(o.T&&typeof o.T==='object'&&(o.T.upd||0)>(T.upd||0)){const t={...DEF};let ok=true;for(const k of Object.keys(DEF)){if(own(o.T,k)){if(typeof o.T[k]!=='number')ok=false;else t[k]=o.T[k]}}
+    if(ok){T={...t,upd:o.T.upd};ls.set('.t',JSON.stringify(T));fillTargets()}}
+  const oldR=R,oldD=DEL;R=[...m.values()];DEL=D;
+  try{saveLocal()}catch(e){R=oldR;DEL=oldD;throw e}
+  render();return added;
+}
+
+/* ---------- Google Drive ---------- */
+const CID=String((window.JURNAL_CONFIG||{}).googleClientId||'').trim();
+const SCOPE='https://www.googleapis.com/auth/drive.appdata';
+const FILE='jurnal-tensiune-glicemie.json';
+let tc=null,tok=null,tokExp=0,syncing=false,syncT=null,lastErr='',pend=null,gisLoading=false;
+const drvOn=()=>ls.get('.drv')==='1';
+try{const t=JSON.parse(ls.get('.tok')||'null');if(t&&t.e>Date.now()){tok=t.t;tokExp=t.e}}catch(e){}
+const tokOk=()=>!!tok&&Date.now()<tokExp-120e3;
+function loadGis(){
+  if(!CID||tc||gisLoading||!navigator.onLine)return;gisLoading=true;
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+  s.onload=()=>{gisLoading=false;try{tc=google.accounts.oauth2.initTokenClient({client_id:CID,scope:SCOPE,callback:onTok,error_callback:e=>{const p=pend;pend=null;if(p)p.rej(new Error(e&&e.type||'popup'))}})}catch(e){}setStatus()};
+  s.onerror=()=>{gisLoading=false;s.remove()};document.head.appendChild(s);
+}
+function onTok(r){const p=pend;pend=null;
+  if(r&&r.access_token&&google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE)){tok=r.access_token;tokExp=Date.now()+(+r.expires_in||3600)*1000;ls.set('.tok',JSON.stringify({t:tok,e:tokExp}));if(p)p.res(tok)}
+  else if(p)p.rej(new Error(r&&r.error||'denied'));}
+/* Trebuie apelată direct dintr-o atingere de buton, altfel telefonul blochează fereastra Google. */
+function askToken(){return new Promise((res,rej)=>{if(!tc)return rej(new Error('nogis'));pend={res,rej};tc.requestAccessToken({prompt:drvOn()?'':'consent'})})}
+async function api(url,opt={}){
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+tok}});
+  if(r.status===401){tok=null;tokExp=0;ls.del('.tok');const e=new Error('auth');e.auth=1;throw e}
+  if(!r.ok)throw new Error('http '+r.status);return r;
+}
+async function sync(){
+  if(syncing||!drvOn()||!tokOk()||!navigator.onLine){setStatus();return false}
+  syncing=true;setStatus();let ok=false;
+  try{
+    const q=encodeURIComponent(`name='${FILE}'`);
+    const l=await (await api(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,modifiedTime)&orderBy=modifiedTime%20desc&pageSize=10`)).json();
+    const fid=l.files&&l.files[0]&&l.files[0].id;
+    if(fid){const remote=await (await api(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fid)}?alt=media`)).json();merge(remote)}
+    const stamp=ls.get('.dirty');
+    const body=JSON.stringify(snapshot());
+    if(fid)await api(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fid)}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});
+    else{const b='jtg'+uidGen();const mp=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:FILE,parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
+      await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp})}
+    ls.set('.last',String(Date.now()));if(ls.get('.dirty')===stamp)ls.del('.dirty');lastErr='';ok=true;
+  }catch(e){lastErr=e.auth?'':'Salvarea în Google Drive nu a mers acum. Valorile sunt în siguranță pe telefon.'}
+  syncing=false;setStatus();
+  if(ok&&ls.get('.dirty'))scheduleSync();
+  return ok;
+}
+function scheduleSync(){clearTimeout(syncT);if(drvOn()&&tokOk())syncT=setTimeout(sync,3000)}
+async function syncTap(m){
+  if(!navigator.onLine){if(m)msg(m,'Nu ai internet acum. Încearcă din nou când ai.');return}
+  if(!tc){loadGis();if(m)msg(m,'Se pregătește legătura cu Google. Încearcă din nou peste câteva secunde.');return}
+  try{if(!tokOk())await askToken();const first=!drvOn();ls.set('.drv','1');const ok=await sync();
+    if(m)ok?msg(m,first?'Gata. De acum valorile se salvează și în Google Drive.':'Salvat în Google Drive.',1):msg(m,lastErr||'Nu s-a putut salva în Google Drive.')}
+  catch(e){setStatus();if(m)msg(m,'Conectarea la Google nu s-a făcut. Dacă ai închis fereastra Google, apasă din nou. Dacă nu apare nicio fereastră, verifică dacă telefonul blochează ferestrele noi.')}
+}
+function drvOff(){
+  try{if(tok&&window.google)google.accounts.oauth2.revoke(tok,()=>{})}catch(e){}
+  tok=null;tokExp=0;ls.del('.tok');ls.del('.drv');ls.del('.last');lastErr='';setStatus();
+  msg($('#drvMsg'),'Deconectat. Valorile rămân pe telefon. Copia din Google Drive rămâne acolo până o ștergi din Google Drive, Setări, Gestionează aplicațiile.',1);
+}
+
+/* ---------- status ---------- */
+function setStatus(){
+  const s=$('#status'),t=$('#statusT'),b=$('#syncBtn');
+  const last=+ls.get('.last')||0,dirt=!!ls.get('.dirty'),bk=+ls.get('.bk')||0;
+  let txt,warn=false,btn='';
+  if(!CID){txt='Valorile se salvează pe acest telefon.';const since=bk||Math.min(...R.map(r=>r.upd||r.ts));if(R.length&&Date.now()-since>7*864e5){warn=true;txt+=' Nu ai făcut o copie de siguranță de peste 7 zile. Apasă butonul ca să o trimiți pe email sau WhatsApp.';btn='Fă o copie acum'}}
+  else if(!drvOn()){warn=true;txt='Valorile sunt doar pe acest telefon. Conectează Google Drive ca să nu le pierzi dacă se strică telefonul.';btn='Conectează Google Drive'}
+  else if(syncing)txt='Se salvează în Google Drive…';
+  else if(!navigator.onLine){warn=dirt;txt='Fără internet. Valorile sunt salvate pe telefon'+(dirt?' și ajung în Google Drive când revine internetul.':'.')}
+  else if(lastErr){warn=true;txt=lastErr;btn='Încearcă din nou'}
+  else if(dirt&&!tokOk()){warn=true;txt='Ultimele valori sunt salvate pe telefon, dar încă nu și în Google Drive.';btn='Salvează în Google Drive'}
+  else txt=last?`Salvat pe telefon și în Google Drive. Ultima salvare în Drive: ${fmtD(last)}.`:'Conectat la Google Drive.';
+  s.className=warn?'warn':'';t.textContent=txt;b.hidden=!btn;b.textContent=btn;
+  const on=drvOn();
+  $('#drvBox').hidden=!CID;
+  $('#drvInfo').textContent=!CID?'':on?'Valorile se salvează automat în Google Drive-ul tău, într-un dosar ascuns pe care îl vede doar această aplicație. Pe un telefon nou: instalezi aplicația, apeși „Conectează Google Drive” cu același cont și valorile apar înapoi.':'Dacă o conectezi, aplicația salvează valorile și în Google Drive-ul tău, într-un dosar ascuns pe care îl vede doar ea. Așa nu le pierzi dacă se strică sau se pierde telefonul. Google cere din când în când o atingere pe buton ca să confirme contul.';
+  $('#drvOn').hidden=on;$('#drvNow').hidden=!on;$('#drvOff').hidden=!on;
+}
+$('#syncBtn').onclick=()=>{if(!CID){shareBackup($('#bkMsg'));$('#backup').scrollIntoView();return}syncTap($('#drvMsg'))};
+$('#drvOn').onclick=()=>syncTap($('#drvMsg'));
+$('#drvNow').onclick=()=>syncTap($('#drvMsg'));
+$('#drvOff').onclick=drvOff;
+addEventListener('online',()=>{loadGis();setStatus();scheduleSync()});
+addEventListener('offline',setStatus);
+
+/* ---------- backup file ---------- */
+const stampName=ext=>{const d=new Date();return `jurnal-tensiune-glicemie-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.${ext}`};
+function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+const bkFile=()=>new File([JSON.stringify(snapshot())],stampName('json'),{type:'application/json'});
+async function shareBackup(m){
+  const f=bkFile();
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:'Copie jurnal tensiune și glicemie'});ls.set('.bk',String(Date.now()));setStatus();msg(m,'Copia a fost trimisă. Păstreaz-o într-un loc sigur.',1)}
+    catch(e){if(e&&e.name!=='AbortError')msg(m,'Trimiterea nu a mers. Folosește „Descarcă copia”.')}
+  }else{download(f.name,JSON.stringify(snapshot()),'application/json');ls.set('.bk',String(Date.now()));setStatus();msg(m,'Copia a fost descărcată în dosarul Descărcări.',1)}
+}
+$('#bkShare').hidden=!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.json',{type:'application/json'})]}));
+$('#bkShare').onclick=()=>shareBackup($('#bkMsg'));
+$('#bkDl').onclick=()=>{download(stampName('json'),JSON.stringify(snapshot()),'application/json');ls.set('.bk',String(Date.now()));setStatus();msg($('#bkMsg'),'Copia a fost descărcată în dosarul Descărcări.',1)};
+$('#bkFile').onchange=async()=>{const f=$('#bkFile').files[0];if(!f)return;const m=$('#bkMsg');
+  try{const n=merge(JSON.parse(await f.text()));ls.set('.dirty',String(Date.now()));setStatus();scheduleSync();msg(m,`Copia a fost încărcată: ${n} valori noi adăugate.`,1)}
+  catch(e){msg(m,'Fișierul nu e o copie de siguranță a acestui jurnal.')}
+  $('#bkFile').value=''};
+
+/* ---------- entry helpers ---------- */
+function segSet(el,v){for(const b of el.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===String(v))}
+function chips(el,list,set){el.innerHTML=list.map(t=>`<button type="button" aria-pressed="${set.has(t)}">${esc(t)}</button>`).join('')}
+function msg(el,t,ok){el.textContent=t;el.className='msg '+(ok?'ok':'err')}
+const int=v=>{v=String(v).trim();return /^\d+$/.test(v)?+v:NaN};
+function setTab(t){st.tab=t;saveUi();$('#tBp').setAttribute('aria-pressed',t==='bp');$('#tGl').setAttribute('aria-pressed',t==='gl');$('#fBp').hidden=t!=='bp';$('#fGl').hidden=t!=='gl'}
+function drawCtx(){
+  $('#ctxSeg').innerHTML=GC_ENTRY.map(k=>`<button type="button" data-v="${k}" aria-pressed="${st.ctx===k}">${GC[k]}</button>`).join('');
+  const meal=['inm','p1','p2'].includes(st.ctx);$('#mealBox').hidden=!meal;segSet($('#mealSeg'),st.meal);
+  $('#ctxHint').textContent=st.ctx==='p1'||st.ctx==='p2'?'Numără de la prima înghițitură, nu de la sfârșitul mesei. ADA recomandă măsurarea la 1–2 ore de la începutul mesei.':st.ctx==='aj'?'După cel puțin 8 ore fără mâncare, înainte de micul dejun.':'';
+}
+function resetForms(){
+  if(editId)return;
+  const d=new Date(),now=localInput(d);$('#bpWhen').value=now;$('#glWhen').value=now;
+  perTouched=false;st.per=perOfHour(d.getHours());segSet($('#perSeg'),st.per);
+}
+function bpSum(){$('#bpSum').textContent='· '+ARM[st.arm]+', '+MED[st.med]+(tagsBp.size?', '+tagsBp.size+' bifate':'')}
+function syncBpSegs(){bpSum();segSet($('#perSeg'),st.per);segSet($('#armSeg'),st.arm);segSet($('#medSeg'),st.med);chips($('#bpTags'),BPT,tagsBp);chips($('#glTags'),GLT,tagsGl);drawCtx()}
+function endEdit(){editId=null;$('#bpSave').textContent='Salvează tensiunea';$('#glSave').textContent='Salvează glicemia';$('#m2').hidden=false}
+
+function bpAlert(list){
+  const a=$('#bpAlert');const hi=list.some(r=>r.sys>=180||r.dia>=110),lo=list.some(r=>r.sys<90);
+  if(hi){a.hidden=false;a.innerHTML='<b>Valoare foarte mare (≥180/110, grad 3 după ESH).</b> Stai liniștit 5 minute și măsoară din nou. Dacă rămâne la fel, ia legătura cu medicul azi. Dacă ai durere în piept, lipsă de aer, amorțeli, slăbiciune pe o parte a corpului sau tulburări de vorbire ori de vedere, sună la 112.'}
+  else if(lo){a.hidden=false;a.innerHTML='<b>Tensiune mică (sistolica sub 90).</b> Dacă ai amețeli sau leșini, spune-i medicului, mai ales dacă iei tratament pentru tensiune.'}
+  else a.hidden=true;
+}
+function glAlert(v,ctx){
+  const a=$('#glAlert');
+  if(v<54){a.hidden=false;a.innerHTML='<b>Hipoglicemie de nivel 2 (sub 54 mg/dL, după ADA).</b> Ia imediat 15–20 g de glucoză (tablete de glucoză, suc sau zahăr dizolvat în apă) și măsoară din nou după 15 minute. Dacă nu crește sau te simți confuz, cere ajutor sau sună la 112. Spune-i medicului.'}
+  else if(v<70){a.hidden=false;a.innerHTML='<b>Hipoglicemie (sub 70 mg/dL).</b> Regula ADA: 15–20 g de glucoză, apoi măsori din nou după 15 minute și repeți dacă e tot sub 70. Notează episodul și spune-i medicului.'}
+  else if(GGRP[ctx]==='post'&&v>=T.post){a.hidden=false;a.innerHTML=`Peste ținta ta după masă (sub ${T.post}). O singură valoare nu spune mult. Dacă se repetă, arată-i medicului raportul.`}
+  else if(GGRP[ctx]==='pre'&&v>T.preHi){a.hidden=false;a.innerHTML=`Peste ținta ta pe nemâncate sau înainte de masă (${T.preLo}–${T.preHi}). Dacă se repetă, arată-i medicului raportul.`}
+  else a.hidden=true;
+}
+const saveErr='Nu s-a putut salva pe telefon. Memoria browserului poate fi plină: fă o copie de siguranță și eliberează spațiu.';
+
+$('#fBp').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('#bpMsg');
+  const read=(s,d,p,lbl)=>{const sys=int($(s).value),dia=int($(d).value),pv=$(p).value.trim(),pul=pv?int(pv):undefined;
+    if(!(sys>=60&&sys<=260))return lbl+': sistolica trebuie să fie un număr între 60 și 260.';
+    if(!(dia>=30&&dia<=160))return lbl+': diastolica trebuie să fie un număr între 30 și 160.';
+    if(dia>=sys)return lbl+': diastolica (mica) trebuie să fie mai mică decât sistolica (mare). Verifică dacă nu le-ai inversat.';
+    if(pv&&!(pul>=30&&pul<=220))return lbl+': pulsul trebuie să fie între 30 și 220, sau lasă câmpul gol.';
+    return {sys,dia,pul}};
+  const ts=fromInput($('#bpWhen').value);if(isNaN(ts))return msg(m,'Alege data și ora.');
+  const r1=read('#sys','#dia','#pul','Măsurarea 1');if(typeof r1==='string')return msg(m,r1);
+  let r2=null;
+  if(!editId&&($('#sys2').value.trim()||$('#dia2').value.trim())){r2=read('#sys2','#dia2','#pul2','Măsurarea 2');if(typeof r2==='string')return msg(m,r2)}
+  const base={t:'bp',per:st.per,arm:st.arm,med:st.med,tags:[...tagsBp],note:$('#bpNote').value.trim().slice(0,200),src:'manual'};
+  const old=editId?R.find(x=>x.id===editId):null;
+  const ses=old?.ses||uidGen();
+  const list=[{...base,...r1,id:editId||uidGen(),ts,ses}];
+  if(r2)list.push({...base,...r2,id:uidGen(),ts:ts+6e4,ses});
+  const wasEdit=!!editId;endEdit();
+  try{for(const r of list)await put(r);
+    const av=list.length>1?` · media ${n0((list[0].sys+list[1].sys)/2)}/${n0((list[0].dia+list[1].dia)/2)}`:'';
+    msg(m,(wasEdit?'Modificat: ':'Salvat: ')+list.map(r=>`${r.sys}/${r.dia}`).join(' și ')+av+` · ${PER[st.per]} · ${fmtD(ts)}`,1);
+    bpAlert(list);
+    for(const id of ['#sys','#dia','#pul','#sys2','#dia2','#pul2','#bpNote'])$(id).value='';tagsBp.clear();chips($('#bpTags'),BPT,tagsBp);bpSum();resetForms();$('#sys').focus()}
+  catch(err){msg(m,saveErr)}
+});
+$('#fGl').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('#glMsg');
+  let v=parseFloat($('#glv').value.trim().replace(',','.'));const u=$('#glu').value;
+  if(u==='mmol')v=v*MG;
+  const ts=fromInput($('#glWhen').value);
+  if(!(v>=20&&v<=600))return msg(m,u==='mmol'?'Valoarea trebuie să fie între 1,1 și 33,3 mmol/L.':'Glicemia trebuie să fie între 20 și 600 mg/dL. Dacă aparatul arată mmol/L, schimbă unitatea.');
+  if(isNaN(ts))return msg(m,'Alege data și ora.');
+  const meal=['inm','p1','p2'].includes(st.ctx)?st.meal:undefined;
+  const r={id:editId||uidGen(),t:'gl',ts,val:Math.round(v),ctx:st.ctx,meal,tags:[...tagsGl],note:$('#glNote').value.trim().slice(0,200),src:'manual'};
+  const wasEdit=!!editId;endEdit();
+  try{await put(r);msg(m,(wasEdit?'Modificat: ':'Salvat: ')+`${r.val} mg/dL · ${GC[r.ctx]}${meal?' ('+MEAL[meal]+')':''} · ${fmtD(ts)}`,1);
+    glAlert(r.val,r.ctx);
+    $('#glv').value=$('#glNote').value='';tagsGl.clear();chips($('#glTags'),GLT,tagsGl);resetForms();$('#glv').focus()}
+  catch(err){msg(m,saveErr)}
+});
+$('#tBp').onclick=()=>setTab('bp');$('#tGl').onclick=()=>setTab('gl');
+const segPick=(sel,key,after)=>$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)return;st[key]=b.dataset.v;saveUi();segSet($(sel),st[key]);if(after)after()});
+segPick('#perSeg','per',()=>perTouched=true);segPick('#armSeg','arm',bpSum);segPick('#medSeg','med',bpSum);segPick('#mealSeg','meal');
+$('#ctxSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.ctx=b.dataset.v;saveUi();drawCtx()});
+const chipBind=(sel,set,list)=>$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.textContent;set.has(t)?set.delete(t):set.add(t);chips($(sel),list,set);bpSum()});
+chipBind('#bpTags',tagsBp,BPT);chipBind('#glTags',tagsGl,GLT);
+$('#bpWhen').addEventListener('change',()=>{if(perTouched)return;const ts=fromInput($('#bpWhen').value);if(!isNaN(ts)){st.per=perOfHour(new Date(ts).getHours());segSet($('#perSeg'),st.per)}});
+$('#glu').onchange=()=>ls.set('.unit',$('#glu').value);
+{const u=ls.get('.unit');if(u==='mg'||u==='mmol')$('#glu').value=u}
+let tmr=null;
+$('#fBp').addEventListener('click',e=>{const b=e.target.closest('[data-timer]');if(!b)return;clearInterval(tmr);let s=+b.dataset.timer;const out=$('#timer');
+  const tick=()=>{out.textContent=s>0?`${Math.floor(s/60)}:${pad(s%60)}`:'Gata, poți măsura.';if(s--<=0)clearInterval(tmr)};tick();tmr=setInterval(tick,1000)});
+
+/* ---------- targets ---------- */
+function fillTargets(){$('#tSys').value=T.sys;$('#tDia').value=T.dia;$('#tPreLo').value=T.preLo;$('#tPreHi').value=T.preHi;$('#tPost').value=T.post}
+$('#tSave').onclick=async()=>{const v={sys:int($('#tSys').value),dia:int($('#tDia').value),preLo:int($('#tPreLo').value),preHi:int($('#tPreHi').value),post:int($('#tPost').value)};
+  if(!(v.sys>=90&&v.sys<=180&&v.dia>=50&&v.dia<=110&&v.preLo>=60&&v.preHi>v.preLo&&v.preHi<=250&&v.post>=100&&v.post<=300))return msg($('#tMsg'),'Verifică valorile: trebuie să fie numere întregi, iar „până la” mai mare decât „de la”.');
+  T=v;try{await saveTargets();msg($('#tMsg'),'Ținte salvate.',1)}catch(e){msg($('#tMsg'),'Nu s-au putut salva.')}render()};
+$('#tReset').onclick=async()=>{T={...DEF};fillTargets();try{await saveTargets();msg($('#tMsg'),'Revenit la valorile din ghiduri.',1)}catch(e){}render()};
+
+/* ---------- aggregation ---------- */
+function keyOf(ts,g){
+  const d=new Date(ts);
+  if(g==='d')return dayKey(ts);
+  if(g==='w'){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getTime()}
+  return new Date(d.getFullYear(),d.getMonth(),1).getTime();
+}
+function lblOf(k,g){const d=new Date(k);if(g==='m')return `${MON[d.getMonth()]} ${d.getFullYear()}`;if(g==='w'){const e=new Date(k);e.setDate(e.getDate()+6);return `${pad(d.getDate())}.${pad(d.getMonth()+1)} – ${pad(e.getDate())}.${pad(e.getMonth()+1)}.${e.getFullYear()}`}return fmtDay(k)}
+function group(list,g,fields){
+  const m=new Map();
+  for(const r of list){const k=keyOf(r.ts,g);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}
+  return [...m.entries()].sort((a,b)=>a[0]-b[0]).map(([k,rs])=>{
+    const o={k,n:rs.length,rs};
+    for(const f of fields){const vs=rs.map(r=>r[f]).filter(v=>typeof v==='number');o[f]=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;o[f+'Min']=vs.length?Math.min(...vs):null;o[f+'Max']=vs.length?Math.max(...vs):null}
+    return o});
+}
+const avg=(rs,f)=>{const v=rs.map(r=>r[f]).filter(x=>typeof x==='number');return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+function inRange(list){if(!+st.range)return list;const from=dayKey(Date.now())-(st.range-1)*864e5;return list.filter(r=>r.ts>=from)}
+function delta(cur,prev,unit){if(cur==null||prev==null)return '';const d=Math.round(cur-prev);if(!d)return '<i>la fel ca în cele 7 zile anterioare</i>';return `<i class="${d>0?'up':'down'}">${d>0?'+':'−'}${Math.abs(d)} ${unit} față de cele 7 zile anterioare</i>`}
+const days=rs=>new Set(rs.map(r=>dayKey(r.ts))).size;
+
+/* ---------- chart ---------- */
+function nice(span){const s=span/5,p=Math.pow(10,Math.floor(Math.log10(s))),f=s/p;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p}
+function draw(el){
+  const a=el._a;if(!a)return;const {series,refs,band,joined}=a;
+  const W=el.clientWidth||600,H=Math.round(Math.max(220,Math.min(340,W*.5)));
+  const all=series.flatMap(s=>s.pts);
+  if(!all.length){el.innerHTML='<div class="empty">Nicio valoare în perioada aleasă.</div>';el._p=[];return}
+  let x0=Math.min(...all.map(p=>p.x)),x1=Math.max(...all.map(p=>p.x));if(x1-x0<864e5){x0-=432e5;x1+=432e5}
+  const ys=all.map(p=>p.y).concat(refs.map(r=>r.y),band?[band[0],band[1]]:[]);let y0=Math.min(...ys),y1=Math.max(...ys);const pd=(y1-y0)*.08||10;y0-=pd;y1+=pd;
+  const m={l:38,r:34,t:10,b:24},X=x=>m.l+(x-x0)/(x1-x0)*(W-m.l-m.r),Y=y=>H-m.b-(y-y0)/(y1-y0)*(H-m.t-m.b);
+  let s=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(a.label)}">`;
+  if(band)s+=`<rect x="${m.l}" width="${W-m.l-m.r}" y="${Y(band[1])}" height="${Y(band[0])-Y(band[1])}" fill="var(--ok)" fill-opacity=".09"/>`;
+  const sp=nice(y1-y0);
+  for(let v=Math.ceil(y0/sp)*sp;v<=y1;v+=sp){s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`}
+  const span=x1-x0,nt=Math.max(2,Math.min(6,Math.floor(W/110)));
+  for(let i=0;i<nt;i++){const t=x0+span*(i+.5)/nt,d=new Date(t);const lb=span>300*864e5?`${MON[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`:`${pad(d.getDate())}.${pad(d.getMonth()+1)}`;s+=`<text x="${X(t)}" y="${H-6}" text-anchor="middle">${lb}</text>`}
+  for(const r of refs)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(r.y)}" y2="${Y(r.y)}" stroke="${r.c||'var(--acc)'}" stroke-dasharray="5 4" stroke-width="1.2"/><text x="${W-m.r+4}" y="${Y(r.y)+4}" style="fill:${r.c||'var(--acc)'}">${r.y}</text>`;
+  const pts=[];
+  for(const se of series){
+    const p=se.pts.slice().sort((a,b)=>a.x-b.x);
+    if(p.length>1&&se.line!==false)s+=`<polyline fill="none" stroke="${se.c}" stroke-width="${joined?2.2:1.2}" stroke-opacity="${joined?1:.45}" stroke-linejoin="round" points="${p.map(q=>X(q.x).toFixed(1)+','+Y(q.y).toFixed(1)).join(' ')}"/>`;
+    const r=p.length>120?2.2:3.4;
+    for(const q of p){s+=`<circle cx="${X(q.x).toFixed(1)}" cy="${Y(q.y).toFixed(1)}" r="${r}" fill="${se.c}"/>`;pts.push({sx:X(q.x),sy:Y(q.y),t:q.t})}
+  }
+  s+=`<g class="hl"></g></svg>`;el.innerHTML=s;el._p=pts;
+}
+function pick(el,out,e){
+  const p=el._p;if(!p||!p.length)return;const b=el.getBoundingClientRect();const x=e.clientX-b.left,y=e.clientY-b.top;
+  let best=null,bd=1e9;for(const q of p){const d=(q.sx-x)**2+((q.sy-y)**2)/4;if(d<bd){bd=d;best=q}}
+  if(!best)return;out.textContent=best.t;
+  const g=el.querySelector('.hl');if(g)g.innerHTML=`<circle cx="${best.sx}" cy="${best.sy}" r="7" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+}
+const ro=new ResizeObserver(es=>{for(const e of es)draw(e.target)});
+for(const [c,r] of [['#bpC','#bpR'],['#glC','#glR']]){ro.observe($(c));$(c).addEventListener('click',e=>pick($(c),$(r),e))}
+
+/* ---------- render ---------- */
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function kpi(v,l,extra){return `<div class="kpi"><b>${v}</b><span>${l}</span>${extra?'<br>'+extra:''}</div>`}
+const legend=items=>items.map(([c,t])=>`<span style="--c:${c}">${t}</span>`).join('');
+const glLabel=r=>`${own(GC,r.ctx)?GC[r.ctx]:'Altul'}${own(MEAL,r.meal)?' ('+MEAL[r.meal]+')':''}`;
+const perL=r=>{const p=perOf(r);return own(PER,p)?PER[p]:''};
+const bpLabel=r=>`${fmtD(r.ts)} · ${r.sys}/${r.dia}${r.pul?' · puls '+r.pul:''} · ${perL(r)}${own(ARM,r.arm)?' · '+ARM[r.arm]:''}`;
+const grpOf=r=>own(GGRP,r.ctx)?GGRP[r.ctx]:'oth';
+function render(){
+  segSet($('#rangeSeg'),st.range);segSet($('#grpSeg'),st.grp);segSet($('#glfSeg'),st.glf);segSet($('#bpfSeg'),st.bpf);segSet($('#hSeg'),st.h);segSet($('#repSeg'),st.rep);
+  const now=Date.now(),w1=dayKey(now)-6*864e5,w2=w1-7*864e5;
+  /* BP */
+  const bpAll=R.filter(r=>r.t==='bp').sort((a,b)=>a.ts-b.ts);
+  const bpF=bpAll.filter(r=>st.bpf==='all'||perOf(r)===st.bpf),bp=inRange(bpF);
+  const last=bpAll[bpAll.length-1];
+  const lastSes=last?bpAll.filter(r=>last.ses?r.ses===last.ses:r.id===last.id):[];
+  const c7=bpAll.filter(r=>r.ts>=w1),p7=bpAll.filter(r=>r.ts>=w2&&r.ts<w1);
+  const c7m=c7.filter(r=>perOf(r)==='dim'),c7e=c7.filter(r=>perOf(r)==='sea');
+  let k='';
+  k+=kpi(last?`${n0(avg(lastSes,'sys'))}/${n0(avg(lastSes,'dia'))}`:'–',last?`Ultima${lastSes.length>1?' (media a '+lastSes.length+' măsurători)':''} · ${fmtD(last.ts)}`:'Ultima');
+  const a7s=avg(c7,'sys'),a7d=avg(c7,'dia');
+  k+=kpi(c7.length?`<span class="${a7s>=T.sys||a7d>=T.dia?'up':''}">${n0(a7s)}/${n0(a7d)}</span>`:'–',`Media ultimelor 7 zile (${c7.length} măs., ${days(c7)} zile)`,c7.length&&p7.length?delta(a7s,avg(p7,'sys'),'mmHg (sistolică)'):'');
+  k+=kpi(c7m.length?`${n0(avg(c7m,'sys'))}/${n0(avg(c7m,'dia'))}`:'–','Dimineața, 7 zile');
+  k+=kpi(c7e.length?`${n0(avg(c7e,'sys'))}/${n0(avg(c7e,'dia'))}`:'–','Seara, 7 zile');
+  $('#bpK').innerHTML=k;
+  let ser,rows='';
+  if(st.grp==='raw'){ser=[{c:css('--sys'),pts:bp.map(r=>({x:r.ts,y:r.sys,t:bpLabel(r)}))},{c:css('--dia'),pts:bp.map(r=>({x:r.ts,y:r.dia,t:bpLabel(r)}))},{c:css('--pul'),pts:bp.filter(r=>r.pul).map(r=>({x:r.ts,y:r.pul,t:bpLabel(r)}))}]}
+  else{const g=group(bp,st.grp,['sys','dia','pul']);const tl=o=>`${lblOf(o.k,st.grp)} · medie ${n0(o.sys)}/${n0(o.dia)}${o.pul!=null?' · puls '+n0(o.pul):''} · ${o.n} măs.`;
+    ser=[{c:css('--sys'),pts:g.map(o=>({x:o.k,y:o.sys,t:tl(o)}))},{c:css('--dia'),pts:g.map(o=>({x:o.k,y:o.dia,t:tl(o)}))},{c:css('--pul'),pts:g.filter(o=>o.pul!=null).map(o=>({x:o.k,y:o.pul,t:tl(o)}))}];
+    if(g.length)rows=`<h3>Medii ${st.grp==='d'?'pe zi':st.grp==='w'?'pe săptămână':'pe lună'}</h3><div class="scroll" style="max-height:360px;overflow-y:auto"><table class="stack"><thead><tr><th>Perioada</th><th>Medie</th><th>Dimineața</th><th>Seara</th><th>Puls</th><th>Nr.</th></tr></thead><tbody>${g.slice().reverse().map(o=>{const mo=o.rs.filter(r=>perOf(r)==='dim'),ev=o.rs.filter(r=>perOf(r)==='sea');return `<tr><td>${lblOf(o.k,st.grp)}</td><td><b class="${o.sys>=T.sys||o.dia>=T.dia?'up':''}">${n0(o.sys)}/${n0(o.dia)}</b></td><td>${mo.length?n0(avg(mo,'sys'))+'/'+n0(avg(mo,'dia')):''}</td><td>${ev.length?n0(avg(ev,'sys'))+'/'+n0(avg(ev,'dia')):''}</td><td>${o.pul!=null?n0(o.pul):''}</td><td>${o.n}</td></tr>`}).join('')}</tbody></table></div>`}
+  $('#bpC')._a={series:ser,refs:[{y:T.sys,c:css('--sys')},{y:T.dia,c:css('--dia')}],joined:st.grp!=='raw',label:'Grafic tensiune'};draw($('#bpC'));$('#bpR').textContent='';$('#bpT').innerHTML=rows;
+  $('#bpL').innerHTML=legend([[css('--sys'),'Sistolică'],[css('--dia'),'Diastolică'],[css('--pul'),'Puls'],['var(--acc)',`Linii punctate: ținta ${T.sys}/${T.dia}`]]);
+  /* Glucose */
+  const glAll=R.filter(r=>r.t==='gl'&&(st.glf==='all'||grpOf(r)===st.glf)).sort((a,b)=>a.ts-b.ts),gl=inRange(glAll);
+  const gl7=glAll.filter(r=>r.ts>=w1),glp=glAll.filter(r=>r.ts>=w2&&r.ts<w1),gLast=glAll[glAll.length-1];
+  const inT=r=>{const g=grpOf(r);return g==='pre'?r.val>=T.preLo&&r.val<=T.preHi:g==='post'?r.val>=70&&r.val<T.post:null};
+  k='';
+  k+=kpi(gLast?gLast.val:'–','Ultima'+(gLast?` · ${glLabel(gLast)} · ${fmtD(gLast.ts)}`:''));
+  k+=kpi(gl7.length?n0(avg(gl7,'val')):'–',`Media ultimelor 7 zile (${gl7.length} măs.)`,gl7.length&&glp.length?delta(avg(gl7,'val'),avg(glp,'val'),'mg/dL'):'');
+  if(gl.length){const ev=gl.filter(r=>inT(r)!==null),ok=ev.filter(inT).length;
+    k+=kpi(ev.length?`${Math.round(ok/ev.length*100)}%`:'–',`În țintă în interval (${ok} din ${ev.length})`);
+    const lo=gl.filter(r=>r.val<70).length;k+=kpi(`<span class="${lo?'up':''}">${lo}</span>`,'Hipoglicemii (sub 70) în interval');}
+  $('#glK').innerHTML=k;
+  rows='';
+  const gt=r=>`${fmtD(r.ts)} · ${r.val} mg/dL · ${glLabel(r)}`;
+  const colOf={pre:css('--gl'),post:css('--pp'),oth:css('--pul')};
+  if(st.grp==='raw'){ser=['pre','post','oth'].map(g=>({c:colOf[g],line:st.glf!=='all',pts:gl.filter(r=>grpOf(r)===g).map(r=>({x:r.ts,y:r.val,t:gt(r)}))}))}
+  else{const g=group(gl,st.grp,['val']);ser=[{c:st.glf==='post'?colOf.post:st.glf==='oth'?colOf.oth:colOf.pre,pts:g.map(o=>({x:o.k,y:o.val,t:`${lblOf(o.k,st.grp)} · medie ${n0(o.val)} mg/dL · ${o.n} măs.`}))}];
+    if(g.length)rows=`<h3>Medii ${st.grp==='d'?'pe zi':st.grp==='w'?'pe săptămână':'pe lună'}</h3><div class="scroll" style="max-height:360px;overflow-y:auto"><table class="stack"><thead><tr><th>Perioada</th><th>Medie</th><th>Min–max</th><th>Nr.</th></tr></thead><tbody>${g.slice().reverse().map(o=>`<tr><td>${lblOf(o.k,st.grp)}</td><td><b>${n0(o.val)}</b></td><td>${o.valMin}–${o.valMax}</td><td>${o.n}</td></tr>`).join('')}</tbody></table></div>`}
+  const red=css('--sys');
+  const refs=st.glf==='post'?[{y:70,c:red},{y:T.post}]:st.glf==='pre'?[{y:70,c:red}]:[{y:70,c:red},{y:T.post}];
+  const band=st.glf==='pre'||st.glf==='all'?[T.preLo,T.preHi]:null;
+  $('#glC')._a={series:ser,refs,band,joined:st.grp!=='raw',label:'Grafic glicemie'};draw($('#glC'));$('#glR').textContent='';$('#glT').innerHTML=rows;
+  const L=[];if(st.grp==='raw'&&st.glf==='all')L.push([colOf.pre,'Pe nemâncate / înainte de masă'],[colOf.post,'După masă'],[colOf.oth,'Culcare, noapte, altul']);else L.push([ser[0].c,'Glicemie']);
+  if(band)L.push(['var(--ok)',`Zona verde: ${T.preLo}–${T.preHi} (înainte de masă)`]);L.push([red,'70: prag hipoglicemie']);if(st.glf!=='pre')L.push(['var(--acc)',`${T.post}: limită după masă`]);
+  $('#glL').innerHTML=legend(L);
+  $('#glWarn').textContent=st.glf==='all'&&st.grp!=='raw'?'Media „Toate” amestecă valorile pe nemâncate cu cele de după masă, deci se poate schimba doar pentru că ai măsurat mai des după masă. Ca să compari corect săptămânile, alege un singur moment.':'';
+  renderReport();
+  /* History */
+  const h=R.filter(r=>st.h==='all'||r.t===st.h).sort((a,b)=>b.ts-a.ts);
+  const shown=h.slice(0,histN);
+  const det=r=>{const p=[];if(r.t==='bp'){if(r.pul)p.push('Puls '+r.pul);p.push(perL(r));if(own(ARM,r.arm))p.push(ARM[r.arm]);if(own(MED,r.med))p.push(MED[r.med])}else p.push(glLabel(r));if(r.tags&&r.tags.length)p.push(r.tags.join(', '));if(r.note)p.push(r.note);if(r.src==='import')p.push('importat');return esc(p.join(' · '))};
+  $('#hist').innerHTML=h.length?`<table class="stack"><thead><tr><th>Data</th><th>Valoare</th><th>Detalii</th><th>Acțiuni</th></tr></thead><tbody>${shown.map(r=>`<tr><td>${fmtD(r.ts)}</td><td><b>${r.t==='bp'?`${r.sys}/${r.dia}`:`${r.val} mg/dL`}</b></td><td>${det(r)}</td><td><button data-e="${esc(r.id)}">Modifică</button><button data-d="${esc(r.id)}">Șterge</button></td></tr>`).join('')}</tbody></table>${h.length>histN?`<p><button class="btn sec" id="more">Arată mai multe (${h.length-histN} rămase)</button></p>`:''}`:'<p class="mut">Încă nu ai nicio valoare. Introdu prima măsurătoare mai sus.</p>';
+}
+let histN=50;
+
+/* ---------- report ---------- */
+let repText='';
+function renderReport(){
+  const N=+st.rep,from=dayKey(Date.now())-(N-1)*864e5;
+  const bp=R.filter(r=>r.t==='bp'&&r.ts>=from),gl=R.filter(r=>r.t==='gl'&&r.ts>=from);
+  const lines=[`Jurnal tensiune și glicemie: ${fmtDay(from)} – ${fmtDay(Date.now())}`];
+  let h='';
+  if(bp.length){
+    const mo=bp.filter(r=>perOf(r)==='dim'),ev=bp.filter(r=>perOf(r)==='sea'),d=days(bp);
+    const s=avg(bp,'sys'),di=avg(bp,'dia');
+    const hi=bp.filter(r=>r.sys>=180||r.dia>=110).length;
+    const enough=d>=3;
+    const verdict=!enough?`Prea puține zile (${d}) pentru o medie de încredere: ESH cere minimum 3 zile, ideal 7, câte 2 măsurători dimineața și seara.`:(Math.round(s)>=T.sys||Math.round(di)>=T.dia)?`Media nu e sub ținta ta de ${T.sys}/${T.dia}. Arată-i medicului.`:`Media e sub ținta ta de ${T.sys}/${T.dia}.`;
+    const rowsB=[['Toate',bp],['Dimineața',mo],['Seara',ev]].filter(x=>x[1].length);
+    h+=`<h3>Tensiune</h3><table class="stack"><thead><tr><th>Moment</th><th>Medie</th><th>Puls mediu</th><th>Min–max sistolică</th><th>Nr.</th></tr></thead><tbody>${rowsB.map(([l,rs])=>`<tr><td>${l}</td><td><b>${n0(avg(rs,'sys'))}/${n0(avg(rs,'dia'))}</b></td><td>${avg(rs,'pul')!=null?n0(avg(rs,'pul')):''}</td><td>${Math.min(...rs.map(r=>r.sys))}–${Math.max(...rs.map(r=>r.sys))}</td><td>${rs.length}</td></tr>`).join('')}</tbody></table>
+    <p>${d} zile cu măsurători.${hi?` <b class="up">${hi} măsurători ≥180/110.</b>`:''}</p><p class="verdict">${verdict}</p>`;
+    lines.push('',`TENSIUNE (${bp.length} măsurători în ${d} zile)`);
+    for(const [l,rs] of rowsB)lines.push(`${l}: media ${n0(avg(rs,'sys'))}/${n0(avg(rs,'dia'))} mmHg${avg(rs,'pul')!=null?', puls '+n0(avg(rs,'pul')):''} (${rs.length} măs., sistolica ${Math.min(...rs.map(r=>r.sys))}–${Math.max(...rs.map(r=>r.sys))})`);
+    if(hi)lines.push(`Măsurători ≥180/110: ${hi}`);
+    lines.push(verdict);
+    const L=bp.filter(r=>r.arm==='st'),Dr=bp.filter(r=>r.arm==='dr');
+    if(L.length&&Dr.length){const ds=avg(Dr,'sys')-avg(L,'sys'),ad=Math.abs(Math.round(avg(Dr,'sys'))-Math.round(avg(L,'sys')));const hiArm=ds>0?'dreptul':'stângul';
+      const few=L.length<3||Dr.length<3;
+      const vt=few?'Prea puține măsurători pe un braț (minimum 3 pe fiecare, în zile diferite) ca să tragi o concluzie.':ad>=10?`Diferență de ${ad} mmHg la sistolică, adică peste 10. Spune-i medicului. Până atunci măsoară pe brațul ${hiArm}, cel cu valoarea mai mare.`:`Diferență de ${ad} mmHg, sub 10. Măsoară pe brațul cu valoarea mai mare (${hiArm}).`;
+      h+=`<h3>Verificare brațe</h3><p>Stâng: <b>${n0(avg(L,'sys'))}/${n0(avg(L,'dia'))}</b> (${L.length} măs.) · Drept: <b>${n0(avg(Dr,'sys'))}/${n0(avg(Dr,'dia'))}</b> (${Dr.length} măs.)</p><p class="verdict">${vt}</p><p class="note">Pentru o verificare corectă: în aceeași ședință măsori stâng, drept, stâng (sau invers), câteva zile la rând. Prima măsurătoare iese de obicei mai mare, așa că o singură pereche de măsurători umflă diferența.</p>`;
+      lines.push(`Braț stâng: media ${n0(avg(L,'sys'))}/${n0(avg(L,'dia'))} (${L.length} măs.); braț drept: ${n0(avg(Dr,'sys'))}/${n0(avg(Dr,'dia'))} (${Dr.length} măs.). ${vt}`)}
+  }
+  if(gl.length){
+    const grp=[['pre','Pe nemâncate / înainte de masă'],['post','După masă'],['oth','Culcare, noapte, altul']].map(([g,l])=>[l,gl.filter(r=>grpOf(r)===g)]).filter(x=>x[1].length);
+    const lo=gl.filter(r=>r.val<70).length,lo2=gl.filter(r=>r.val<54).length;
+    h+=`<h3>Glicemie</h3><table class="stack"><thead><tr><th>Moment</th><th>Medie</th><th>Min–max</th><th>Nr.</th></tr></thead><tbody>${grp.map(([l,rs])=>`<tr><td>${l}</td><td><b>${n0(avg(rs,'val'))}</b></td><td>${Math.min(...rs.map(r=>r.val))}–${Math.max(...rs.map(r=>r.val))}</td><td>${rs.length}</td></tr>`).join('')}</tbody></table>
+    <p>Hipoglicemii: ${lo} sub 70${lo2?`, din care ${lo2} sub 54`:''}.</p>`;
+    lines.push('',`GLICEMIE (${gl.length} măsurători, mg/dL)`);
+    for(const [l,rs] of grp)lines.push(`${l}: media ${n0(avg(rs,'val'))} (min ${Math.min(...rs.map(r=>r.val))}, max ${Math.max(...rs.map(r=>r.val))}, ${rs.length} măs.)`);
+    lines.push(`Hipoglicemii: ${lo} sub 70${lo2?`, din care ${lo2} sub 54`:''}`);
+  }
+  if(!bp.length&&!gl.length)h='<p class="mut">Nicio valoare în perioada aleasă.</p>';
+  lines.push('',`Ținte folosite: tensiune sub ${T.sys}/${T.dia}; glicemie ${T.preLo}–${T.preHi} înainte de masă, sub ${T.post} după masă.`);
+  $('#rep').innerHTML=h;repText=lines.join('\n');
+}
+$('#repCopy').onclick=async()=>{try{await navigator.clipboard.writeText(repText);msg($('#repMsg'),'Raport copiat.',1)}catch(e){msg($('#repMsg'),'Copierea a fost refuzată de browser.')}};
+$('#repShare').hidden=!navigator.share;
+$('#repShare').onclick=async()=>{try{await navigator.share({title:'Jurnal tensiune și glicemie',text:repText})}catch(e){}};
+
+/* ---------- controls ---------- */
+const segBind=(sel,key,num)=>$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=num?+b.dataset.v:b.dataset.v;saveUi();render()});
+segBind('#rangeSeg','range',1);segBind('#grpSeg','grp');segBind('#glfSeg','glf');segBind('#bpfSeg','bpf');segBind('#hSeg','h');segBind('#repSeg','rep',1);
+
+let undo=null,tt=null;
+function toast(t,fn){$('#toastT').textContent=t;$('#toast').style.display='flex';$('#toastB').hidden=!fn;undo=fn;clearTimeout(tt);tt=setTimeout(()=>{$('#toast').style.display='none';undo=null},7000)}
+$('#toastB').onclick=async()=>{const f=undo;undo=null;$('#toast').style.display='none';if(f)await f()};
+$('#hist').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='more'){histN+=100;render();return}
+  if(b.dataset.d){const r=R.find(x=>x.id===b.dataset.d);if(!r)return;try{await del(r.id);toast('Valoare ștearsă.',()=>put(r))}catch(err){toast('Nu s-a putut șterge.')}}
+  if(b.dataset.e){const r=R.find(x=>x.id===b.dataset.e);if(!r)return;editId=r.id;setTab(r.t);
+    if(r.t==='bp'){$('#sys').value=r.sys;$('#dia').value=r.dia;$('#pul').value=r.pul||'';$('#m2').hidden=true;$('#bpWhen').value=localInput(new Date(r.ts));$('#bpNote').value=r.note||'';
+      st.per=own(PER,r.per)?r.per:perOf(r);perTouched=true;st.arm=own(ARM,r.arm)?r.arm:st.arm;st.med=own(MED,r.med)?r.med:st.med;tagsBp=new Set(r.tags||[]);$('#bpSave').textContent='Salvează modificarea';$('#bpMsg').textContent=''}
+    else{$('#glu').value='mg';$('#glv').value=r.val;st.ctx=r.ctx==='pp'?'p2':(own(GC,r.ctx)?r.ctx:'al');st.meal=own(MEAL,r.meal)?r.meal:st.meal;tagsGl=new Set(r.tags||[]);$('#glWhen').value=localInput(new Date(r.ts));$('#glNote').value=r.note||'';$('#glSave').textContent='Salvează modificarea';$('#glMsg').textContent=''}
+    syncBpSegs();
+    $('#add').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+});
+
+/* ---------- CSV import ---------- */
+function parseCSV(text){
+  const lines=text.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());
+  const head=lines.slice(0,30).join('\n');
+  const cnt=c=>(head.match(new RegExp(c==='\t'?'\t':'\\'+c,'g'))||[]).length;
+  const delim=['\t',';',','].sort((a,b)=>cnt(b)-cnt(a))[0];
+  const rows=lines.map(l=>{const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===delim){out.push(cur.trim());cur=''}else cur+=ch}out.push(cur.trim());return out});
+  let hi=0,best=-1;for(let i=0;i<Math.min(rows.length,30);i++){const r=rows[i];const sc=r.filter(c=>/[a-zA-ZăâîșțĂÂÎȘȚ]/.test(c)&&!/^\d/.test(c)).length*2+r.length;if(r.length>=2&&sc>best&&rows[i+1]&&rows[i+1].length>=r.length-1){best=sc;hi=i}}
+  return {head:rows[hi],data:rows.slice(hi+1).filter(r=>r.length>=2)};
+}
+function parseDT(ds,tsr,fmt){
+  let s=((ds||'').trim()+' '+(tsr||'').trim()).trim();
+  let y,mo,d,h=0,mi=0,m;
+  if(m=/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(s)){y=+m[1];mo=+m[2];d=+m[3]}
+  else if(m=/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/.exec(s)){const a=+m[1],b=+m[2];y=+m[3];if(y<100)y+=2000;
+    const us=fmt==='mdy'||(fmt==='auto'&&s.includes('/')&&b>12&&a<=12);if(us){mo=a;d=b}else{d=a;mo=b}}
+  else return NaN;
+  const rest=s.slice(m.index+m[0].length);
+  if(m=/(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?/.exec(rest)){h=+m[1];mi=+m[2];if(m[3]){const pm=/p/i.test(m[3]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}}
+  if(mo<1||mo>12||d<1||d>31)return NaN;
+  return new Date(y,mo-1,d,h,mi).getTime();
+}
+const num=v=>{v=String(v||'').replace(/[^\d,.\-]/g,'').replace(',','.');return v?parseFloat(v):NaN};
+let P=null;
+const guess=(h,re)=>h.findIndex(c=>re.test(c));
+function opt(h,sel,none){return (none?`<option value="-1">(niciuna)</option>`:'')+h.map((c,i)=>`<option value="${i}"${i===sel?' selected':''}>${esc(c||'coloana '+(i+1))}</option>`).join('')}
+async function readImport(){
+  const f=$('#impFile').files[0];let text=$('#impText').value;
+  if(f)text=await f.text();
+  if(!text.trim())return msg($('#impMsg'),'Alege un fișier sau lipește textul.');
+  P=parseCSV(text);const h=P.head,t=$('#impType').value;
+  if(!h||!P.data.length)return msg($('#impMsg'),'Nu am găsit rânduri cu date în fișier.');
+  const gd=guess(h,/date|dat[aă]|zi|day|timestamp/i),gt=guess(h,/^(time|or[aă]|hour)/i);
+  let sel=[];
+  if(t==='gl'){const gv=guess(h,/gluc|glic|reading|valoare|value|mg\/dl|mmol|result/i),gc=guess(h,/meal|mas[aă]|marker|context|tag|eveniment/i);
+    sel=[['Data (și ora)','cD',gd<0?0:gd],['Ora (dacă e separată)','cT',gt,1],['Valoarea','cV',gv<0?1:gv],['Moment față de masă (opțional)','cC',gc,1]];}
+  else{sel=[['Data (și ora)','cD',gd<0?0:gd],['Ora (dacă e separată)','cT',gt,1],['Sistolică','cS',guess(h,/sys|sist/i)],['Diastolică','cA',guess(h,/dia/i)],['Puls (opțional)','cP',guess(h,/pul|heart|bpm/i),1]];}
+  $('#impMap').innerHTML=`<h3>Potrivește coloanele</h3><div class="row w">${sel.map(([l,id,g,n])=>`<div><label for="${id}">${l}</label><select id="${id}">${opt(h,g,n)}</select></div>`).join('')}
+  ${t==='gl'?`<div><label for="cU">Unitate în fișier</label><select id="cU"><option value="auto">Detectează</option><option value="mg">mg/dL</option><option value="mmol">mmol/L</option></select></div>`:''}
+  <div><label for="cF">Format dată</label><select id="cF"><option value="auto">Detectează</option><option value="dmy">zi.lună.an</option><option value="mdy">lună/zi/an (american)</option></select></div></div>
+  <p class="mut">Primul rând de date: ${esc(P.data[0].join(' | '))}</p>
+  <button class="btn" id="impGo">Importă ${P.data.length} rânduri</button>`;
+  $('#impMsg').textContent='';
+}
+function doImport(){
+  const t=$('#impType').value,g=id=>{const e=$('#'+id);return e?+e.value:-1},F=$('#cF').value;
+  const ex=new Set(R.map(r=>r.t==='gl'?`gl${Math.floor(r.ts/6e4)}_${r.val}`:`bp${Math.floor(r.ts/6e4)}_${r.sys}_${r.dia}`));
+  const out=[];let bad=0;
+  let unit=t==='gl'?$('#cU').value:'';
+  if(unit==='auto'){const vs=P.data.map(r=>num(r[g('cV')])).filter(v=>!isNaN(v)).sort((a,b)=>a-b);unit=vs.length&&vs[vs.length>>1]<35?'mmol':'mg'}
+  for(const r of P.data){
+    const ts=parseDT(r[g('cD')],g('cT')>=0?r[g('cT')]:'',F);if(isNaN(ts)){bad++;continue}
+    if(t==='gl'){let v=num(r[g('cV')]);if(unit==='mmol')v=v*MG;v=Math.round(v);if(!(v>=20&&v<=600)){bad++;continue}
+      const cs=g('cC')>=0?String(r[g('cC')]||''):'';
+      const ctx=/fast|jeun|nem[aâ]nc/i.test(cs)?'aj':/before|[iî]nainte|pre/i.test(cs)?'inm':/after|dup[aă]|post/i.test(cs)?'pp':/night|noapte|bed|culcare/i.test(cs)?'cul':'al';
+      const key=`gl${Math.floor(ts/6e4)}_${v}`;if(ex.has(key))continue;ex.add(key);out.push({id:uidGen(),t:'gl',ts,val:v,ctx,src:'import'})}
+    else{const s=Math.round(num(r[g('cS')])),d=Math.round(num(r[g('cA')])),p=g('cP')>=0?Math.round(num(r[g('cP')])):NaN;
+      if(!(s>=60&&s<=260&&d>=30&&d<=160&&d<s)){bad++;continue}
+      const key=`bp${Math.floor(ts/6e4)}_${s}_${d}`;if(ex.has(key))continue;ex.add(key);out.push({id:uidGen(),t:'bp',ts,sys:s,dia:d,pul:p>=30&&p<=220?p:undefined,per:perOfHour(new Date(ts).getHours()),src:'import'})}
+  }
+  const m=$('#impMsg');
+  try{putMany(out)}catch(e){return msg(m,saveErr)}
+  msg(m,`Importate ${out.length} valori${t==='gl'?` (unitate: ${unit==='mmol'?'mmol/L, convertite în mg/dL':'mg/dL'})`:''}. ${P.data.length-out.length-bad} existau deja. ${bad} rânduri ignorate (dată sau valoare de nerecunoscut).${t==='gl'?' Verifică în istoric momentul față de masă: dacă fișierul nu l-a avut, valorile apar ca „Altul”.':''}`,1);
+  $('#impMap').innerHTML='';
+}
+$('#impParse').onclick=()=>readImport().catch(()=>msg($('#impMsg'),'Fișierul nu a putut fi citit.'));
+$('#impMap').addEventListener('click',e=>{if(e.target.id==='impGo')doImport()});
+
+/* ---------- CSV export ---------- */
+function csv(){const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  return '﻿Data;Ora;Tip;Sistolica;Diastolica;Puls;Glicemie mg/dL;Moment;Masa;Brat;Medicamente;Context;Nota\n'+R.slice().sort((a,b)=>a.ts-b.ts).map(r=>{const d=new Date(r.ts);return [fmtDay(r.ts),`${pad(d.getHours())}:${pad(d.getMinutes())}`,r.t==='bp'?'Tensiune':'Glicemie',r.sys,r.dia,r.pul,r.val,r.t==='gl'?glLabel(r).replace(/ \(.*/,''):perL(r),own(MEAL,r.meal)?MEAL[r.meal]:'',own(ARM,r.arm)?ARM[r.arm]:'',own(MED,r.med)?MED[r.med]:'',(r.tags||[]).join(', '),r.note].map(q).join(';')}).join('\n')}
+$('#expCopy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());msg($('#expMsg'),`Copiat (${R.length} valori). Lipește într-un fișier sau în Excel.`,1)}catch(e){msg($('#expMsg'),'Copierea a fost refuzată de browser.')}};
+$('#expDl').onclick=()=>{download(stampName('csv'),csv(),'text/csv;charset=utf-8');msg($('#expMsg'),'Fișierul a fost descărcat în dosarul Descărcări.',1)};
+
+/* ---------- install + offline ---------- */
+let instEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#installBtn').hidden=false});
+$('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
+addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+/* ---------- start ---------- */
+loadLocal();loadTargets();fillTargets();
+setTab(st.tab);syncBpSegs();resetForms();render();setStatus();
+loadGis();if(tokOk())sync();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){resetForms();if(tokOk()&&ls.get('.dirty'))sync()}});
+}
+</script>
+</body>
+</html>
